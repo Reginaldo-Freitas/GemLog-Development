@@ -1,0 +1,231 @@
+:root {
+  --bg: #15132b;
+  --bg-elevado: #1d1a3a;
+  --bg-cartao: #221f45;
+  --borda: #332f5e;
+  --roxo: #6c5ce7;
+  --roxo-escuro: #5847c7;
+  --texto: #f2f1fb;
+  --texto-apoio: #a9a6c9;
+  --vermelho: #e85d5d;
+  --verde: #4cd4a3;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--texto);
+}
+
+h1, h2, h3 { font-weight: 600; margin: 0 0 8px; }
+
+input, textarea, select {
+  width: 100%;
+  background: var(--bg-elevado);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: var(--texto);
+  font-size: 14px;
+  margin-bottom: 14px;
+}
+
+input:focus, textarea:focus, select:focus {
+  outline: none;
+  border-color: var(--roxo);
+}
+
+label { font-size: 13px; color: var(--texto-apoio); display: block; margin-bottom: 4px; }
+
+button { cursor: pointer; font-size: 14px; border: none; border-radius: 8px; }
+
+.botao-primario {
+  background: var(--roxo);
+  color: #fff;
+  padding: 11px 16px;
+  width: 100%;
+}
+.botao-primario:hover { background: var(--roxo-escuro); }
+.botao-primario:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.botao-secundario {
+  background: var(--bg-elevado);
+  color: var(--texto);
+  border: 1px solid var(--borda);
+  padding: 9px 14px;
+}
+.botao-secundario:hover { border-color: var(--roxo); }
+
+.botao-perigo {
+  background: transparent;
+  color: var(--vermelho);
+  border: 1px solid var(--vermelho);
+  padding: 9px 14px;
+}
+
+.botao-link {
+  background: none;
+  color: var(--texto-apoio);
+  text-decoration: underline;
+  padding: 0;
+}
+
+a { color: var(--roxo); }
+
+.mensagem-erro {
+  color: var(--vermelho);
+  font-size: 13px;
+  margin: -6px 0 14px;
+}
+
+
+.tela-auth {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.auth-cartao {
+  width: 100%;
+  max-width: 380px;
+  background: var(--bg-cartao);
+  border: 1px solid var(--borda);
+  border-radius: 16px;
+  padding: 32px;
+}
+
+.logo { color: var(--roxo); font-size: 22px; }
+.subtitulo { color: var(--texto-apoio); font-size: 13px; margin-bottom: 24px; }
+.texto-apoio { color: var(--texto-apoio); font-size: 13px; }
+.texto-rodape { text-align: center; font-size: 13px; color: var(--texto-apoio); margin-top: 8px; }
+
+
+.pagina-biblioteca {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  min-height: 100vh;
+}
+
+.barra-lateral {
+  background: var(--bg-cartao);
+  border-right: 1px solid var(--borda);
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+}
+
+.barra-lateral nav { margin-top: 24px; flex: 1; }
+
+.item-ativo {
+  display: block;
+  background: var(--roxo);
+  color: #fff;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.rodape-lateral {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  border-top: 1px solid var(--borda);
+  padding-top: 16px;
+}
+
+.conteudo-principal { padding: 32px 40px; }
+
+.barra-busca {
+  display: flex;
+  gap: 10px;
+  margin: 16px 0;
+}
+.barra-busca input { margin-bottom: 0; }
+.barra-busca button { white-space: nowrap; }
+
+.lista-resultados-busca {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 20px;
+  background: var(--bg-cartao);
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.lista-resultados-busca li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--borda);
+}
+.lista-resultados-busca li:last-child { border-bottom: none; }
+
+.grade-jogos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 20px;
+  margin-top: 16px;
+}
+
+.cartao-jogo {
+  background: var(--bg-cartao);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.cartao-jogo img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  display: block;
+}
+
+.info-jogo { padding: 14px; }
+.info-jogo h3 { font-size: 15px; }
+
+.seletor-status { margin-top: 8px; }
+
+.nota-avaliacao { color: var(--verde); font-size: 13px; font-weight: 600; }
+
+.acoes-cartao {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.acoes-cartao button { flex: 1; }
+
+
+.sobreposicao-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 9, 24, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.modal-cartao {
+  width: 100%;
+  max-width: 420px;
+  background: var(--bg-cartao);
+  border: 1px solid var(--borda);
+  border-radius: 16px;
+  padding: 28px;
+}
+
+.acoes-modal {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+.acoes-modal button { flex: 1; }
