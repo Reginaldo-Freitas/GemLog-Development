@@ -81,6 +81,7 @@ a { color: var(--roxo); }
   margin: -6px 0 14px;
 }
 
+/* ---- Telas de autenticação (login / cadastro) ---- */
 
 .tela-auth {
   min-height: 100vh;
@@ -104,6 +105,7 @@ a { color: var(--roxo); }
 .texto-apoio { color: var(--texto-apoio); font-size: 13px; }
 .texto-rodape { text-align: center; font-size: 13px; color: var(--texto-apoio); margin-top: 8px; }
 
+/* ---- Tela da biblioteca ---- */
 
 .pagina-biblioteca {
   display: grid;
@@ -203,6 +205,7 @@ a { color: var(--roxo); }
 }
 .acoes-cartao button { flex: 1; }
 
+/* ---- Modal de avaliação ---- */
 
 .sobreposicao-modal {
   position: fixed;
@@ -229,3 +232,52 @@ a { color: var(--roxo); }
   margin-top: 8px;
 }
 .acoes-modal button { flex: 1; }
+
+/* ---- Menu lateral (links) e tela de listas ---- */
+
+.item-menu {
+  display: block;
+  color: var(--texto-apoio);
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+.item-menu:hover { background: var(--bg-elevado); color: var(--texto); }
+.barra-lateral nav .item-ativo { margin-bottom: 4px; }
+
+.form-lista {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.form-lista input { margin-bottom: 0; }
+
+.grade-listas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+.cartao-lista {
+  background: var(--bg-cartao);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  padding: 18px;
+}
+.cartao-lista h3 { font-size: 17px; margin-bottom: 4px; }
+
+.jogos-da-lista { list-style: none; margin: 12px 0; padding: 0; }
+.jogos-da-lista li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--borda);
+  font-size: 14px;
+}
+.jogos-da-lista li:last-child { border-bottom: none; }
+
+.adicionar-na-lista { display: flex; gap: 8px; margin-bottom: 12px; }
+.adicionar-na-lista select { flex: 1; }

@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .routers import auth, library
+from .routers import auth, library, lists
 
 app = FastAPI(
     title="GemLog API",
@@ -19,6 +19,7 @@ app.add_middleware(
 
 app.include_router(auth.router)
 app.include_router(library.router)
+app.include_router(lists.router)
 
 
 @app.get("/health", tags=["infra"])

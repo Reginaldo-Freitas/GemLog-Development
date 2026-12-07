@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 
+import { Sidebar } from '../components/Sidebar'
 import { GameCard } from '../components/GameCard'
 import { ReviewModal } from '../components/ReviewModal'
-import { useAuth } from '../context/AuthContext'
 import { api } from '../lib/api'
 
 const STATUS_OPCOES = [
@@ -14,8 +14,6 @@ const STATUS_OPCOES = [
 ]
 
 export function Library() {
-  const { usuario, sair } = useAuth()
-
   const [itens, setItens] = useState([])
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState('')
@@ -100,18 +98,7 @@ export function Library() {
 
   return (
     <div className="pagina-biblioteca">
-      <aside className="barra-lateral">
-        <h1 className="logo">GemLog</h1>
-        <nav>
-          <span className="item-ativo">Minha biblioteca</span>
-        </nav>
-        <div className="rodape-lateral">
-          <span className="texto-apoio">{usuario?.nome || usuario?.email}</span>
-          <button className="botao-link" onClick={sair}>
-            Sair
-          </button>
-        </div>
-      </aside>
+      <Sidebar />
 
       <main className="conteudo-principal">
         <h2>Minha biblioteca</h2>

@@ -58,3 +58,15 @@ class AvaliacaoOut(BaseModel):
     nota: int
     comentario: Optional[str] = None
     avaliado_em: datetime
+
+
+class ListaCreate(BaseModel):
+    nome: str = Field(min_length=1, max_length=60)
+    descricao: str | None = None
+
+class ListaUpdate(BaseModel):
+    nome: str | None = Field(default=None, min_length=1, max_length=60)
+    descricao: str | None = None
+
+class ListaJogoAdd(BaseModel):
+    jogo_id: str

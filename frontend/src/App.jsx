@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { AuthProvider } from './context/AuthContext'
 import { Library } from './pages/Library'
+import { Lists } from './pages/Lists'
 import { Login } from './pages/Login'
 import { Signup } from './pages/Signup'
 
@@ -18,6 +19,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <Library />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/listas"
+            element={
+              <ProtectedRoute>
+                <Lists />
               </ProtectedRoute>
             }
           />
