@@ -281,3 +281,29 @@ a { color: var(--roxo); }
 
 .adicionar-na-lista { display: flex; gap: 8px; margin-bottom: 12px; }
 .adicionar-na-lista select { flex: 1; }
+
+/* ---- Tela de recomendações ---- */
+
+.barra-gerar { display: flex; align-items: center; gap: 12px; margin: 16px 0 20px; }
+
+.lista-recomendacoes { display: flex; flex-direction: column; gap: 16px; }
+
+.cartao-recomendacao {
+  display: flex;
+  gap: 18px;
+  background: var(--bg-cartao);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  padding: 16px;
+}
+.cartao-recomendacao img { width: 110px; height: 150px; object-fit: cover; border-radius: 8px; }
+.corpo-recomendacao { flex: 1; }
+.corpo-recomendacao h3 { font-size: 17px; margin-bottom: 4px; }
+.explicacao { margin: 10px 0 6px; font-size: 14px; line-height: 1.5; }
+.acoes-recomendacao { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+.barra-gerar button,
+.acoes-recomendacao button,
+.adicionar-na-lista button,
+.form-lista button { width: auto; }
+.barra-lateral nav a { text-decoration: none; }

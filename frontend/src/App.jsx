@@ -4,6 +4,7 @@ import { ProtectedRoute } from './components/ProtectedRoute'
 import { AuthProvider } from './context/AuthContext'
 import { Library } from './pages/Library'
 import { Lists } from './pages/Lists'
+import { Recommendations } from './pages/Recommendations'
 import { Login } from './pages/Login'
 import { Signup } from './pages/Signup'
 
@@ -27,6 +28,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <Lists />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/recomendacoes"
+            element={
+              <ProtectedRoute>
+                <Recommendations />
               </ProtectedRoute>
             }
           />

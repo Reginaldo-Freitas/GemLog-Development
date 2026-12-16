@@ -13,6 +13,7 @@ class StatusBiblioteca(str, Enum):
     sem_interesse = "sem_interesse"
 
 
+# ---- Autenticação (US01, US02) ----
 
 class CadastroRequest(BaseModel):
     nome: str = Field(min_length=2, max_length=120)
@@ -25,6 +26,7 @@ class LoginRequest(BaseModel):
     senha: str
 
 
+# ---- Catálogo / Jogo (cache local da IGDB) ----
 
 class JogoOut(BaseModel):
     id: str
@@ -36,6 +38,7 @@ class JogoOut(BaseModel):
     capa_url: Optional[str] = None
 
 
+# ---- Biblioteca pessoal (US03, US04, US05, US05b) ----
 
 class BibliotecaItemCreate(BaseModel):
     igdb_id: int
@@ -46,6 +49,7 @@ class BibliotecaItemUpdate(BaseModel):
     status: Optional[StatusBiblioteca] = None
 
 
+# ---- Avaliação privada (US08) ----
 
 class AvaliacaoCreate(BaseModel):
     nota: int = Field(ge=1, le=10)
@@ -60,13 +64,52 @@ class AvaliacaoOut(BaseModel):
     avaliado_em: datetime
 
 
+# ---- Listas personalizadas ----
+
 class ListaCreate(BaseModel):
     nome: str = Field(min_length=1, max_length=60)
-    descricao: str | None = None
+    descricao: Optional[str] = Field(default=None, max_length=200)
+
 
 class ListaUpdate(BaseModel):
-    nome: str | None = Field(default=None, min_length=1, max_length=60)
-    descricao: str | None = None
+    nome: Optional[str] = Field(default=None, min_length=1, max_length=60)
+    descricao: Optional[str] = Field(default=None, max_length=200)
+
 
 class ListaJogoAdd(BaseModel):
     jogo_id: str
+
+
+# ---- Recomendações com IA local ----
+
+class AvaliacaoRecomendacao(str, Enum):
+    gostei = "gostei"
+    nao_gostei = "nao_gostei"
+
+
+class FeedbackCreate(BaseModel):
+    avaliacao: AvaliacaoRecomendacao
+    comentario: Optional[str] = Field(default=None, max_length=500)
+
+
+class FeedbackOut(BaseModel):
+    avaliacao: str
+    comentario: Optional[str] = None
+
+
+class RecomendacaoOut(BaseModel):
+    id: str
+    igdb_id: int
+    titulo: str
+    genero: Optional[str] = None
+    plataforma: Optional[str] = None
+    capa_url: Optional[str] = None
+    pontuacao: Optional[float] = None
+    generos_em_comum: list[str] = []
+    parecido_com: list[str] = []
+    explicacao: str
+    explicacao_por_ia: bool
+    modelo: Optional[str] = None
+    gerada_em: Optional[str] = None
+    feedback: Optional[FeedbackOut] = None
+    erro_ia: Optional[str] = None  # só preenchido ao gerar, para diagnóstico

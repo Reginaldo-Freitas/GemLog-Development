@@ -1,3 +1,7 @@
+// Cliente HTTP simples para falar com o backend Python do GemLog.
+// Guarda o token de sessão recebido no login e o envia em toda
+// requisição autenticada (Authorization: Bearer <token>).
+
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 const CHAVE_TOKEN = 'gemlog_token'
 
@@ -78,6 +82,23 @@ export const api = {
 
   removerJogoDaLista: (listaId, jogoId) =>
     requisitar(`/listas/${listaId}/jogos/${jogoId}`, { method: 'DELETE' }),
+
+  // Recomendações com IA local — histórico e feedback
+  gerarRecomendacoes: () => requisitar('/recomendacoes', { method: 'POST' }),
+
+  listarRecomendacoes: () => requisitar('/recomendacoes'),
+
+  salvarFeedback: (recomendacaoId, avaliacao) =>
+    requisitar(`/recomendacoes/${recomendacaoId}/feedback`, {
+      method: 'PUT',
+      body: JSON.stringify({ avaliacao }),
+    }),
+
+  removerFeedback: (recomendacaoId) =>
+    requisitar(`/recomendacoes/${recomendacaoId}/feedback`, { method: 'DELETE' }),
+
+  excluirRecomendacao: (recomendacaoId) =>
+    requisitar(`/recomendacoes/${recomendacaoId}`, { method: 'DELETE' }),
 }
 
 export { CHAVE_TOKEN }

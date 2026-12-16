@@ -15,6 +15,9 @@ export function Sidebar() {
         <NavLink to="/listas" className={({ isActive }) => (isActive ? 'item-ativo' : 'item-menu')}>
           Listas
         </NavLink>
+        <NavLink to="/recomendacoes" className={({ isActive }) => (isActive ? 'item-ativo' : 'item-menu')}>
+          Recomendações
+        </NavLink>
       </nav>
       <div className="rodape-lateral">
         <span className="texto-apoio">{usuario?.nome || usuario?.email}</span>
