@@ -92,6 +92,15 @@ class FeedbackCreate(BaseModel):
     comentario: Optional[str] = Field(default=None, max_length=500)
 
 
+class GerarRecomendacaoRequest(BaseModel):
+    """Corpo opcional do POST /recomendacoes: até 5 jogos da biblioteca
+    (pelo igdb_id) que servirão de base. Sem corpo, usa os 5 favoritos."""
+
+    jogos_base: list[int] = Field(default_factory=list, max_length=5)
+    # False: ignora o "gostei/não gostei" das recomendações anteriores no perfil
+    usar_feedback: bool = True
+
+
 class FeedbackOut(BaseModel):
     avaliacao: str
     comentario: Optional[str] = None
@@ -107,6 +116,7 @@ class RecomendacaoOut(BaseModel):
     pontuacao: Optional[float] = None
     generos_em_comum: list[str] = []
     parecido_com: list[str] = []
+    tags_em_comum: list[str] = []  # só preenchido ao gerar (não fica no histórico)
     explicacao: str
     explicacao_por_ia: bool
     modelo: Optional[str] = None

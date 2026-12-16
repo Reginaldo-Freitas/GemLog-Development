@@ -10,10 +10,12 @@ Funcionalidades (CRUD sobre as tabelas 'recomendacao' e
 
 Como o POST escolhe os jogos:
   1. lê a biblioteca e o histórico (com feedback) do usuário logado;
-  2. calcula o perfil de gostos e os jogos favoritos;
-  3. monta candidatos: parecidos com os favoritos (IGDB) + populares dos
-     gêneros preferidos, sem repetir o que o usuário já tem ou já recebeu;
-  4. pontua e escolhe os melhores (recomendacao.py);
+  2. define os jogos-base (os que o usuário escolheu, até 5, ou os 5
+     favoritos) e calcula o perfil de gêneros e tags a partir deles;
+  3. monta candidatos: parecidos com os favoritos (IGDB) + jogos com as mesmas
+     palavras-chave + populares dos gêneros preferidos, sem repetir o que o usuário já tem ou já recebeu;
+  4. pontua (similaridade, tags e gêneros) e escolhe os melhores
+     (recomendacao.py);
   5. pede à IA local (Ollama) uma frase explicando cada escolha; se a IA
      falhar, usa uma explicação padrão montada pelo código.
 """
@@ -25,8 +27,13 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from .. import ollama_client, recomendacao
 from ..config import OLLAMA_MODEL
 from ..deps import get_current_user
-from ..igdb_client import buscar_candidatos, buscar_jogos_por_ids, buscar_similares
-from ..schemas import FeedbackCreate, RecomendacaoOut
+from ..igdb_client import (
+    buscar_candidatos,
+    buscar_jogos_por_ids,
+    buscar_por_palavras_chave,
+    buscar_similares,
+)
+from ..schemas import FeedbackCreate, GerarRecomendacaoRequest, RecomendacaoOut
 
 router = APIRouter(prefix="/recomendacoes", tags=["recomendações"])
 log = logging.getLogger("uvicorn.error")
@@ -48,6 +55,7 @@ def _formatar(registro: dict, erro_ia: str | None = None) -> dict:
         "pontuacao": registro.get("pontuacao"),
         "generos_em_comum": registro.get("generos_em_comum") or [],
         "parecido_com": registro.get("parecido_com") or [],
+        "tags_em_comum": registro.get("tags_em_comum") or [],
         "explicacao": registro["explicacao"],
         "explicacao_por_ia": registro["explicacao_por_ia"],
         "modelo": registro.get("modelo"),
@@ -106,9 +114,13 @@ async def listar_historico(atual=Depends(get_current_user)):
 @router.post("", response_model=list[RecomendacaoOut])
 async def gerar_recomendacoes(
     quantidade: int = Query(3, ge=1, le=5),
+    payload: GerarRecomendacaoRequest | None = None,
     atual=Depends(get_current_user),
 ):
-    """Create: gera novas recomendações e as salva no histórico."""
+    """Create: gera novas recomendações e as salva no histórico.
+
+    Corpo opcional {"jogos_base": [igdb_id, ...]} (até 5 jogos da biblioteca):
+    o perfil é montado só a partir deles. Sem corpo, usa os 5 favoritos."""
     client = atual["client"]
     usuario_id = atual["user"].id
 
@@ -128,10 +140,31 @@ async def gerar_recomendacoes(
         .data
     )
 
-    # 2. perfil de gostos (biblioteca + feedback) e favoritos
-    perfil = recomendacao.calcular_perfil(itens, anteriores)
+    # 2. jogos-base: os escolhidos pelo usuário ou, sem escolha, os 5 favoritos
+    escolhidos_ids = list(dict.fromkeys(payload.jogos_base)) if payload else []
+    if escolhidos_ids:
+        por_igdb = {i["jogo"]["igdb_id"]: i for i in itens}
+        faltando = [i for i in escolhidos_ids if i not in por_igdb]
+        if faltando:
+            raise HTTPException(
+                status_code=400,
+                detail="Os jogos-base precisam estar na sua biblioteca.",
+            )
+        base = recomendacao.marcar_como_base([por_igdb[i] for i in escolhidos_ids])
+        base.sort(key=recomendacao.peso_do_item, reverse=True)
+        favoritos = base
+    else:
+        base = itens
+        favoritos = recomendacao.jogos_favoritos(itens)  # os 5 mais queridos
+
+    # feedback das recomendações anteriores só entra no perfil se o usuário quiser
+    # (o histórico continua valendo para não repetir recomendações)
+    usar_feedback = payload.usar_feedback if payload else True
+    feedbacks = anteriores if usar_feedback else []
+
+    # perfil de gostos: só dos jogos-base (+ feedback das recomendações anteriores)
+    perfil = recomendacao.calcular_perfil(base, feedbacks)
     preferidos = recomendacao.generos_preferidos(perfil)
-    favoritos = recomendacao.jogos_favoritos(itens)
     if not preferidos:
         raise HTTPException(
             status_code=400,
@@ -144,9 +177,14 @@ async def gerar_recomendacoes(
     try:
         similares = await buscar_similares([f["jogo"]["igdb_id"] for f in favoritos])
         parecidos = recomendacao.mapa_parecidos(favoritos, similares)
-        candidatos += await buscar_jogos_por_ids(list(parecidos)[:50])
+        candidatos += await buscar_jogos_por_ids(recomendacao.ids_mais_parecidos(parecidos, 60))
     except Exception as exc:
         log.warning("Busca de jogos parecidos na IGDB falhou: %r", exc)
+
+    try:
+        candidatos += await buscar_por_palavras_chave([f["jogo"]["igdb_id"] for f in favoritos])
+    except Exception as exc:
+        log.warning("Busca por palavras-chave na IGDB falhou: %r", exc)
 
     try:
         candidatos += await buscar_candidatos(preferidos)
@@ -158,12 +196,34 @@ async def gerar_recomendacoes(
             status_code=502, detail="Não foi possível buscar jogos candidatos na IGDB."
         )
 
-    # 4. pontuação (código). Não repete o que já está na biblioteca nem no histórico.
+    # 4. perfil de tags: temas, modos de jogo e palavras-chave da IGDB dos
+    #    jogos-base e das recomendações com feedback. Se falhar, seguimos sem.
+    ids_para_tags = {i["jogo"]["igdb_id"] for i in base}
+    ids_para_tags |= {
+        r["jogo"]["igdb_id"] for r in feedbacks if recomendacao.feedback_do_registro(r)
+    }
+    try:
+        jogos_com_tags = await buscar_jogos_por_ids(list(ids_para_tags))
+        tags_por_jogo = {j["igdb_id"]: j["tags"] for j in jogos_com_tags}
+    except Exception as exc:
+        log.warning("Busca de tags na IGDB falhou: %r", exc)
+        tags_por_jogo = {}
+    perfil_tags = recomendacao.calcular_perfil_tags(base, tags_por_jogo, feedbacks)
+
+    # 5. pontuação (código). Não repete o que já está na biblioteca nem no histórico.
     ja_possuidos = {item["jogo"]["igdb_id"] for item in itens}
     ja_possuidos |= {r["jogo"]["igdb_id"] for r in anteriores}
-    escolhidos = recomendacao.ranquear(perfil, candidatos, ja_possuidos, quantidade, parecidos)
+    escolhidos = recomendacao.ranquear(
+        perfil, candidatos, ja_possuidos, quantidade, parecidos, perfil_tags
+    )
 
-    # 5. explicação de cada escolha (IA local, com plano B) e gravação
+    for c in escolhidos:  # diagnóstico: aparece no terminal do uvicorn
+        log.info(
+            "Recomendação '%s': pontuação %s | parecido_com=%s | tags=%s | gêneros=%s",
+            c["titulo"], c["pontuacao"], c["parecido_com"], c["tags_em_comum"], c["generos_em_comum"],
+        )
+
+    # 6. explicação de cada escolha (IA local, com plano B) e gravação
     resultado = []
     for candidato in escolhidos:
         erro_ia = None
@@ -195,7 +255,15 @@ async def gerar_recomendacoes(
             .data[0]
         )
         resultado.append(
-            _formatar({**salva, "jogo": jogo, "feedback_recomendacao": None}, erro_ia)
+            _formatar(
+                {
+                    **salva,
+                    "jogo": jogo,
+                    "feedback_recomendacao": None,
+                    "tags_em_comum": candidato["tags_em_comum"],
+                },
+                erro_ia,
+            )
         )
     return resultado
 

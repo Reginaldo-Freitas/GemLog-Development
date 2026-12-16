@@ -5,6 +5,7 @@ A IGDB usa autenticação via Twitch (OAuth2 client_credentials). O token
 é cacheado em memória e renovado automaticamente quando expira.
 """
 
+import re
 import time
 
 import httpx
@@ -98,6 +99,15 @@ async def _mapa_generos() -> dict[str, int]:
     return _generos_cache
 
 
+# Campos pedidos à IGDB para cada jogo. Além dos gêneros (largos demais),
+# pedimos temas, modos de jogo, perspectivas e palavras-chave: são eles que
+# diferenciam, por exemplo, uma caça de monstros cooperativa de outro RPG de ação.
+CAMPOS_JOGO = (
+    "name,genres.name,platforms.name,total_rating,cover.url,"
+    "themes.name,game_modes.name,player_perspectives.name,keywords.name"
+)
+
+
 async def buscar_candidatos(nomes_generos: list[str], limite: int = 40) -> list[dict]:
     """Busca na IGDB jogos populares de qualquer um dos gêneros informados.
 
@@ -111,7 +121,7 @@ async def buscar_candidatos(nomes_generos: list[str], limite: int = 40) -> list[
         return []
 
     corpo = (
-        "fields name,genres.name,platforms.name,total_rating,cover.url; "
+        f"fields {CAMPOS_JOGO}; "
         f"where genres = [{','.join(ids)}] & total_rating_count > 50 & cover != null; "
         "sort total_rating_count desc; "
         f"limit {limite};"
@@ -120,8 +130,36 @@ async def buscar_candidatos(nomes_generos: list[str], limite: int = 40) -> list[
     return [_normalizar(r) for r in resultados]
 
 
+# Muitas palavras-chave da IGDB não descrevem o jogo, e sim prêmios, versões
+# ou plataformas (ex.: 'the game awards - game of the year - winner',
+# 'xbox one x enhanced'). Elas só atrapalham a recomendação e são ignoradas.
+_RUIDO_NAS_TAGS = re.compile(
+    r"game awards|nominee|winner|enhanced|xbox|playstation|\bps[345]\b|nintendo|"
+    r"steam|epic games|bafta|goty|e3 |gamescom|\b(19|20)\d{2}\b",
+    re.IGNORECASE,
+)
+
+
+def tag_util(nome: str) -> bool:
+    """False para palavras-chave que são ruído (prêmios, anos, plataformas)."""
+    return not _RUIDO_NAS_TAGS.search(nome)
+
+
+def _nomes(r: dict, campo: str) -> list[str]:
+    nomes = [item["name"] for item in r.get(campo, []) if item.get("name")]
+    return [n for n in nomes if tag_util(n)] if campo == "keywords" else nomes
+
+
 def _normalizar(r: dict) -> dict:
-    """Converte um jogo da IGDB para o formato da nossa tabela 'jogo'."""
+    """Converte um jogo da IGDB para o formato da nossa tabela 'jogo'.
+    O campo extra 'tags' junta temas, modos de jogo, perspectivas e
+    palavras-chave (não é guardado no banco, só usado na pontuação)."""
+    tags = (
+        _nomes(r, "themes")
+        + _nomes(r, "game_modes")
+        + _nomes(r, "player_perspectives")
+        + _nomes(r, "keywords")
+    )
     return {
         "igdb_id": r["id"],
         "titulo": r.get("name"),
@@ -129,6 +167,7 @@ def _normalizar(r: dict) -> dict:
         "plataforma": ", ".join(p["name"] for p in r.get("platforms", [])),
         "capa_url": formatar_url_capa((r.get("cover") or {}).get("url")),
         "popularidade": r.get("total_rating") or 0,
+        "tags": list(dict.fromkeys(tags)),
     }
 
 
@@ -138,7 +177,7 @@ async def buscar_similares(igdb_ids: list[int]) -> dict[int, list[int]]:
     if not igdb_ids:
         return {}
     lista = ",".join(str(i) for i in igdb_ids)
-    corpo = f"fields similar_games; where id = ({lista}); limit 50;"
+    corpo = f"fields similar_games; where id = ({lista}); limit {min(len(igdb_ids), 500)};"
     resultados = await _igdb_query("games", corpo)
     return {r["id"]: r.get("similar_games", []) for r in resultados}
 
@@ -148,8 +187,39 @@ async def buscar_jogos_por_ids(igdb_ids: list[int]) -> list[dict]:
     if not igdb_ids:
         return []
     lista = ",".join(str(i) for i in igdb_ids)
+    corpo = f"fields {CAMPOS_JOGO}; where id = ({lista}); limit {min(len(igdb_ids), 500)};"
+    return [_normalizar(r) for r in await _igdb_query("games", corpo)]
+
+
+async def buscar_por_palavras_chave(igdb_ids: list[int], limite: int = 150) -> list[dict]:
+    """Candidatos que compartilham palavras-chave com os jogos informados.
+
+    A lista 'similar_games' da IGDB é curta e às vezes estranha. Aqui pegamos
+    as palavras-chave dos jogos-base (ex.: 'souls-like') e buscamos jogos
+    populares que tenham alguma delas; quem tiver mais em comum ganha mais
+    pontos na pontuação (recomendacao.py).
+    """
+    if not igdb_ids:
+        return []
+    lista = ",".join(str(i) for i in igdb_ids)
+    base = await _igdb_query(
+        "games", f"fields keywords.name; where id = ({lista}); limit {min(len(igdb_ids), 500)};"
+    )
+    palavras = sorted(
+        {
+            k["id"]
+            for r in base
+            for k in r.get("keywords", [])
+            if k.get("name") and tag_util(k["name"])
+        }
+    )
+    if not palavras:
+        return []
     corpo = (
-        "fields name,genres.name,platforms.name,total_rating,cover.url; "
-        f"where id = ({lista}); limit 50;"
+        f"fields {CAMPOS_JOGO}; "
+        f"where keywords = ({','.join(str(k) for k in palavras)}) "
+        f"& id != ({lista}) & total_rating_count > 50 & cover != null; "
+        "sort total_rating_count desc; "
+        f"limit {limite};"
     )
     return [_normalizar(r) for r in await _igdb_query("games", corpo)]

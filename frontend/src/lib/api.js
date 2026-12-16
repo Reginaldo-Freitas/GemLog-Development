@@ -84,7 +84,12 @@ export const api = {
     requisitar(`/listas/${listaId}/jogos/${jogoId}`, { method: 'DELETE' }),
 
   // Recomendações com IA local — histórico e feedback
-  gerarRecomendacoes: () => requisitar('/recomendacoes', { method: 'POST' }),
+  // jogosBase: lista de igdb_id (até 5) escolhidos na biblioteca; vazia = automático
+  gerarRecomendacoes: (jogosBase = [], usarFeedback = true) =>
+    requisitar('/recomendacoes', {
+      method: 'POST',
+      body: JSON.stringify({ jogos_base: jogosBase, usar_feedback: usarFeedback }),
+    }),
 
   listarRecomendacoes: () => requisitar('/recomendacoes'),
 

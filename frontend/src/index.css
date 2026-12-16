@@ -286,6 +286,27 @@ a { color: var(--roxo); }
 
 .barra-gerar { display: flex; align-items: center; gap: 12px; margin: 16px 0 20px; }
 
+.escolha-base { margin: 16px 0 8px; }
+.escolha-base h3 { margin: 0 0 4px; }
+.grade-base { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.opcao-base {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  background: var(--bg-cartao);
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+.opcao-base input { width: auto; margin: 0; }
+.opcao-base.marcada { border-color: var(--roxo); }
+.opcao-base.bloqueada { opacity: 0.45; cursor: not-allowed; }
+
+.opcao-feedback { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 0.9rem; }
+.opcao-feedback input { width: auto; margin: 0; }
+
 .lista-recomendacoes { display: flex; flex-direction: column; gap: 16px; }
 
 .cartao-recomendacao {

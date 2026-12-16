@@ -10,6 +10,11 @@ export function Recommendations() {
   const [erro, setErro] = useState('')
   const [aviso, setAviso] = useState('')
   const [adicionados, setAdicionados] = useState({}) // { [id da recomendação]: true }
+  const [biblioteca, setBiblioteca] = useState([])
+  const [base, setBase] = useState([]) // igdb_id dos jogos escolhidos (até 5)
+  const [usarFeedback, setUsarFeedback] = useState(true)
+
+  const LIMITE_BASE = 5
 
   async function carregar() {
     try {
@@ -23,14 +28,23 @@ export function Recommendations() {
 
   useEffect(() => {
     carregar()
+    api.listarBiblioteca().then(setBiblioteca).catch((e) => setErro(e.message))
   }, [])
+
+  function alternarBase(igdbId) {
+    setBase((atual) => {
+      if (atual.includes(igdbId)) return atual.filter((id) => id !== igdbId)
+      if (atual.length >= LIMITE_BASE) return atual
+      return [...atual, igdbId]
+    })
+  }
 
   async function handleGerar() {
     setGerando(true)
     setErro('')
     setAviso('')
     try {
-      const novas = await api.gerarRecomendacoes()
+      const novas = await api.gerarRecomendacoes(base, usarFeedback)
       if (novas.length === 0) {
         setAviso('Não encontramos novas recomendações agora. Avalie mais jogos ou tente depois.')
       } else if (novas.some((n) => !n.explicacao_por_ia)) {
@@ -91,9 +105,53 @@ export function Recommendations() {
           seu computador.
         </p>
 
+        <section className="escolha-base">
+          <h3>Jogos-base</h3>
+          <p className="texto-apoio">
+            Escolha até {LIMITE_BASE} jogos da sua biblioteca para guiar a recomendação
+            ({base.length}/{LIMITE_BASE}). Sem escolher nenhum, usamos os seus favoritos.
+          </p>
+          {biblioteca.length === 0 ? (
+            <p className="texto-apoio">Sua biblioteca está vazia.</p>
+          ) : (
+            <div className="grade-base">
+              {biblioteca.map((item) => {
+                const marcado = base.includes(item.jogo.igdb_id)
+                const bloqueado = !marcado && base.length >= LIMITE_BASE
+                return (
+                  <label
+                    key={item.id}
+                    className={`opcao-base${marcado ? ' marcada' : ''}${bloqueado ? ' bloqueada' : ''}`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={marcado}
+                      disabled={bloqueado}
+                      onChange={() => alternarBase(item.jogo.igdb_id)}
+                    />
+                    {item.jogo.titulo}
+                  </label>
+                )
+              })}
+            </div>
+          )}
+          <label className="opcao-feedback">
+            <input
+              type="checkbox"
+              checked={usarFeedback}
+              onChange={(e) => setUsarFeedback(e.target.checked)}
+            />
+            Considerar meus &quot;gostei / não gostei&quot; das recomendações anteriores
+          </label>
+        </section>
+
         <div className="barra-gerar">
           <button className="botao-primario" onClick={handleGerar} disabled={gerando}>
-            {gerando ? 'A IA local está trabalhando...' : 'Gerar recomendações'}
+            {gerando
+              ? 'A IA local está trabalhando...'
+              : base.length > 0
+                ? `Gerar com ${base.length} jogo${base.length > 1 ? 's' : ''} escolhido${base.length > 1 ? 's' : ''}`
+                : 'Gerar recomendações'}
           </button>
           {gerando && <span className="texto-apoio">Pode levar de 10 a 40 segundos.</span>}
         </div>
