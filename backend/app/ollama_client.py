@@ -1,9 +1,3 @@
-"""Cliente da IA local (Ollama).
-
-O Ollama roda no próprio computador e expõe uma API HTTP em localhost:11434.
-Chamar o modelo é só uma requisição HTTP, igual à que fazemos na IGDB,
-mas sem sair da máquina e sem nenhum serviço online de IA.
-"""
 
 import re
 
@@ -18,24 +12,18 @@ INSTRUCAO_DO_SISTEMA = (
 
 
 async def gerar_texto(prompt: str) -> str:
-    """Envia o prompt ao modelo local e devolve o texto da resposta.
-
-    Levanta exceção se o Ollama estiver desligado, demorar mais que o
-    limite (OLLAMA_TIMEOUT) ou devolver texto vazio; quem chama decide o
-    que fazer (no GemLog, usa a explicação padrão).
-    """
     corpo = {
         "model": OLLAMA_MODEL,
         "messages": [
             {"role": "system", "content": INSTRUCAO_DO_SISTEMA},
             {"role": "user", "content": prompt},
         ],
-        "stream": False,          # devolve tudo de uma vez
-        "think": False,           # desliga o raciocínio: mais rápido e previsível
-        "keep_alive": "10m",      # mantém o modelo na memória entre chamadas
+        "stream": False, 
+        "think": False,   
+        "keep_alive": "10m",      
         "options": {
-            "temperature": 0.3,   # baixa = respostas mais consistentes
-            "num_predict": 200,   # limite de palavras geradas
+            "temperature": 0.3,   
+            "num_predict": 200,   
         },
     }
     async with httpx.AsyncClient(timeout=OLLAMA_TIMEOUT) as client:
@@ -46,7 +34,6 @@ async def gerar_texto(prompt: str) -> str:
     dados = resposta.json()
     mensagem = dados.get("message", {})
     texto = mensagem.get("content", "")
-    # segurança: se o modelo escrever o raciocínio entre <think>, descarta
     texto = re.sub(r"<think>.*?</think>", "", texto, flags=re.DOTALL).strip()
     if not texto:
         raise ValueError(

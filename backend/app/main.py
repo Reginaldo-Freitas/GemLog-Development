@@ -5,8 +5,7 @@ from .routers import auth, library, lists, recommendations
 
 app = FastAPI(
     title="GemLog API",
-    description="Backend do GemLog: cadastro/login, biblioteca pessoal de "
-    "jogos e avaliações privadas, com catálogo via IGDB e dados no Supabase.",
+    description="biblioteca pessoal de jogos e avaliações privadas, com catálogo via IGDB e recomendações de jogos.",
     version="0.1.0",
 )
 

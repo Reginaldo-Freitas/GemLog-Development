@@ -9,9 +9,9 @@ export function Recommendations() {
   const [gerando, setGerando] = useState(false)
   const [erro, setErro] = useState('')
   const [aviso, setAviso] = useState('')
-  const [adicionados, setAdicionados] = useState({}) // { [id da recomendação]: true }
+  const [adicionados, setAdicionados] = useState({})
   const [biblioteca, setBiblioteca] = useState([])
-  const [base, setBase] = useState([]) // igdb_id dos jogos escolhidos (até 5)
+  const [base, setBase] = useState([])
   const [usarFeedback, setUsarFeedback] = useState(true)
 
   const LIMITE_BASE = 5
@@ -58,7 +58,6 @@ export function Recommendations() {
     }
   }
 
-  // Clicar no feedback já marcado remove; em outro, cria ou troca.
   async function handleFeedback(rec, valor) {
     setErro('')
     try {
@@ -101,8 +100,7 @@ export function Recommendations() {
       <main className="conteudo-principal">
         <h2>Recomendações</h2>
         <p className="texto-apoio">
-          Escolhidas pelo seu perfil de gostos. A explicação é escrita por uma IA que roda no
-          seu computador.
+          Escolhidas pelo seu perfil de gostos. A explicação é escrita por uma IA local.
         </p>
 
         <section className="escolha-base">
@@ -148,7 +146,7 @@ export function Recommendations() {
         <div className="barra-gerar">
           <button className="botao-primario" onClick={handleGerar} disabled={gerando}>
             {gerando
-              ? 'A IA local está trabalhando...'
+              ? 'Recomendação sendo feita...'
               : base.length > 0
                 ? `Gerar com ${base.length} jogo${base.length > 1 ? 's' : ''} escolhido${base.length > 1 ? 's' : ''}`
                 : 'Gerar recomendações'}
@@ -178,7 +176,7 @@ export function Recommendations() {
 
                   <p className="explicacao">{rec.explicacao}</p>
                   <p className="texto-apoio">
-                    {rec.explicacao_por_ia ? `Explicação da IA local (${rec.modelo})` : 'Explicação padrão'}
+                    {rec.explicacao_por_ia ? `` : 'Explicação padrão'}
                     {rec.parecido_com.length > 0 && ` · Parecido com: ${rec.parecido_com.join(', ')}`}
                   </p>
 

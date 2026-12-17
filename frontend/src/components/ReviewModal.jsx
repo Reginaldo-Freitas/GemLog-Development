@@ -14,9 +14,8 @@ export function ReviewModal({ item, onFechar, onSalvar }) {
       <div className="modal-cartao" onClick={(e) => e.stopPropagation()}>
         <h2>{item.jogo.titulo}</h2>
         <p className="texto-apoio">
-          Esta avaliação é só sua: o GemLog não tem perfis públicos nem
-          compartilhamento de biblioteca, então ninguém além de você vê
-          essa nota ou comentário. A nota será usada para calcular a média de avaliação do jogo.
+          Esta é uma avaliação pessoal e privada sua.
+          A nota será usada para a recomendação de jogos.
         </p>
 
         <form onSubmit={handleSubmit}>
